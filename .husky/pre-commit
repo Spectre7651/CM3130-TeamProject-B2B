@@ -1,0 +1,2 @@
+# Format staged files but never block the commit
+npx lint-staged --continue-on-error --no-revert || true

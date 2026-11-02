@@ -24,12 +24,13 @@
 
 ## Scripts
 
-| Command         | Description                      |
-| --------------- | -------------------------------- |
-| `npm run dev`   | Start the development server     |
-| `npm run build` | Create a production build        |
-| `npm run start` | Run the production build         |
-| `npm run lint`  | Run ESLint                       |
+| Command          | Description                  |
+| ---------------- | ---------------------------- |
+| `npm run dev`    | Start the development server |
+| `npm run build`  | Create a production build    |
+| `npm run start`  | Run the production build     |
+| `npm run lint`   | Run ESLint                   |
+| `npm run format` | Run Prettier Formmater       |
 
 ## Tech Stack
 
