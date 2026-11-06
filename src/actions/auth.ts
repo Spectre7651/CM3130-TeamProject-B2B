@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createClient } from "@/utils/supabase/server";
-import { createAdminClient } from "@/utils/supabase/admin";
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@rgu\.ac\.uk$/i;
 
@@ -35,26 +34,13 @@ export async function signup(formData: FormData) {
     redirect("/register?error=Invalid%20email%20address");
   }
 
-  // TODO: Swap this out for normal supabase.signUp() once the email confirmation is setup or disabled.
-  const adminSupabase = createAdminClient();
-
-  const { error: createUserError } = await adminSupabase.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-
-  if (createUserError) {
-    redirect(`/register?error=${encodeURIComponent(createUserError.message)}`);
-  }
-
   const supabase = createClient(await cookies());
-  const { error: loginError } = await supabase.auth.signInWithPassword({
+  const { error: signUpError } = await supabase.auth.signUp({
     email,
     password,
   });
-  if (loginError)
-    redirect(`/login?error=${encodeURIComponent(loginError.message)}`);
+  if (signUpError)
+    redirect(`/login?error=${encodeURIComponent(signUpError.message)}`);
 
   revalidatePath("/", "layout");
   redirect("/");
