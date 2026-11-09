@@ -31,7 +31,7 @@ export default function Hero() {
           </Link>
           <Link
             href="/login"
-            className="rounded-md border border-white/40 px-6 py-3 text-center font-semibold text-white transition hover:bg-white/10"
+            className="text-brand hover:bg-brand-light rounded-md bg-white px-6 py-3 text-center font-semibold shadow-lg transition"
           >
             Log in to book
           </Link>
