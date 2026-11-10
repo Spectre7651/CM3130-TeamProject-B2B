@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { createClient } from "@/utils/supabase/server";
 import { logout } from "@/actions/auth";
 
-const navLinks = [
+export const navLinks = [
   { href: "/", label: "Home" },
   { href: "/#about", label: "About the Lab" },
   { href: "/#equipment", label: "Equipment" },
