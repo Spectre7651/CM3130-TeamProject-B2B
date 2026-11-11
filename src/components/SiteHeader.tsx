@@ -7,10 +7,10 @@ import { logout } from "@/actions/auth";
 
 export const navLinks = [
   { href: "/", label: "Home" },
-  { href: "/#about", label: "About the Lab" },
-  { href: "/#equipment", label: "Equipment" },
-  { href: "/#projects", label: "Projects" },
-  { href: "/#contact", label: "Contact" },
+  { href: "/about", label: "About the Lab" },
+  { href: "/equipment", label: "Equipment" },
+  { href: "/projects", label: "Projects" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export default function SiteHeader() {

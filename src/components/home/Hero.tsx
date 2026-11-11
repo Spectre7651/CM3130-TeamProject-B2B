@@ -24,7 +24,7 @@ export default function Hero() {
 
         <div className="mt-10 flex flex-col gap-4 sm:flex-row">
           <Link
-            href="/#equipment"
+            href="/equipment"
             className="bg-accent rounded-md px-6 py-3 text-center font-semibold text-white shadow-lg transition hover:brightness-110"
           >
             Browse equipment
