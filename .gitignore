@@ -152,3 +152,6 @@ vite.config.ts.timestamp-*
 # IDEs
 .idea/
 .vscode/
+
+# Mac
+*.DS_Store
