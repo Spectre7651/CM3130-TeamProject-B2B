@@ -1,18 +1,24 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
+import { connection } from "next/server";
+import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
+import { logout } from "@/actions/auth";
 import { navLinks } from "@/components/SiteHeader";
 
 const accountLinks = [
   { href: "/login", label: "Log in" },
   { href: "/register", label: "Create an account" },
 ];
+const footerLinkClass = "text-white/80 transition-colors hover:text-white";
 
 export default function SiteFooter() {
   return (
     <footer className="bg-brand-dark mt-auto text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-3 lg:grid-cols-5">
         {/* Brand */}
-        <div className="lg:col-span-2">
+        <div className="sm:col-span-3 lg:col-span-2">
           <Link href="/" className="flex items-center gap-3">
             <span className="text-brand rounded bg-white px-2 py-1 text-xl font-bold">
               RGU
@@ -27,7 +33,7 @@ export default function SiteFooter() {
 
         {/* Lab links */}
         <nav aria-label="Footer">
-          <h2 className="text-accent text-sm font-semibold uppercase tracking-widest">
+          <h2 className="text-accent text-sm font-semibold tracking-widest uppercase">
             The Lab
           </h2>
           <ul className="mt-4 space-y-2">
@@ -44,29 +50,25 @@ export default function SiteFooter() {
           </ul>
         </nav>
 
-        {/* Account + address */}
+        {/* Account */}
         <div>
-          <h2 className="text-accent text-sm font-semibold uppercase tracking-widest">
+          <h2 className="text-accent text-sm font-semibold tracking-widest uppercase">
             Account
           </h2>
-          <ul className="mt-4 space-y-2">
-            {accountLinks.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="text-white/80 transition-colors hover:text-white"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <address className="mt-6 text-sm not-italic text-white/70">
-            Robert Gordon University
-            <br />
-            Garthdee Road, Aberdeen
-            <br />
-            AB10 7GJ
+          <Suspense fallback={<ul className="mt-4 h-14" />}>
+            <AccountLinks />
+          </Suspense>
+        </div>
+
+        {/* Address */}
+        <div>
+          <h2 className="text-accent text-sm font-semibold tracking-widest uppercase">
+            Find us
+          </h2>
+          <address className="mt-4 space-y-2 text-white/80 not-italic">
+            <span className="block">Robert Gordon University</span>
+            <span className="block">Garthdee Road, Aberdeen</span>
+            <span className="block">AB10 7GJ</span>
           </address>
         </div>
       </div>
@@ -90,4 +92,37 @@ async function CopyrightYear() {
   "use cache";
   cacheLife("days");
   return new Date().getFullYear();
+}
+
+async function AccountLinks() {
+  await connection();
+  const supabase = createClient(await cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    return (
+      <ul className="mt-4 space-y-2">
+        <li className="text-sm break-all text-white/60">{user.email}</li>
+        <li>
+          <form action={logout}>
+            <button className={footerLinkClass}>Log out</button>
+          </form>
+        </li>
+      </ul>
+    );
+  }
+
+  return (
+    <ul className="mt-4 space-y-2">
+      {accountLinks.map((link) => (
+        <li key={link.href}>
+          <Link href={link.href} className={footerLinkClass}>
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }

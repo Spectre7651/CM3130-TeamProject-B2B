@@ -1,55 +1,69 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { signup } from "@/actions/auth";
 import { Suspense } from "react";
+import { signup } from "@/actions/auth";
+import AuthCard from "@/components/auth/AuthCard";
+import FormError from "@/components/auth/FormError";
+import FormField from "@/components/auth/FormField";
+import SubmitButton from "@/components/auth/SubmitButton";
+
+export const metadata: Metadata = {
+  title: "Create an account | RGU Robotics Lab",
+};
 
 export default function RegisterPage({ searchParams }: PageProps<"/register">) {
   return (
-    <form action={signup} className="mx-auto flex max-w-sm flex-col gap-3 p-8">
-      <h1 className="text-2xl font-bold">Register</h1>
+    <AuthCard
+      eyebrow="Staff & students"
+      title="Create an account"
+      description="Register with your RGU email address to start booking lab equipment."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="text-brand hover:text-accent font-semibold hover:underline"
+          >
+            Log in
+          </Link>
+        </>
+      }
+    >
       <Suspense fallback={null}>
-        <ErrorMessage searchParams={searchParams} />
+        <FormError searchParams={searchParams} />
       </Suspense>
-      <input
-        name="email"
-        type="email"
-        placeholder="Email"
-        required
-        title="Use your RGU email address (e.g. name@rgu.ac.uk)"
-        pattern=".+@rgu\.ac\.uk"
-      />
-      <input
-        name="password"
-        type="password"
-        placeholder="Password"
-        required
-        minLength={6}
-      />
-      <input
-        name="confirmPassword"
-        type="password"
-        placeholder="Confirm password"
-        required
-        minLength={6}
-      />
-      <button className="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600">
-        Register
-      </button>
-      <p>
-        Already have an account?{" "}
-        <Link href="/login" className="text-blue-500 hover:underline">
-          Login
-        </Link>
-      </p>
-    </form>
-  );
-}
 
-async function ErrorMessage({
-  searchParams,
-}: {
-  searchParams: PageProps<"/login">["searchParams"];
-}) {
-  const { error } = await searchParams;
-  if (!error) return null;
-  return <p className="text-red-500">{error}</p>;
+      <form action={signup} className="space-y-5">
+        <FormField
+          label="RGU email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="name@rgu.ac.uk"
+          hint="Must be an @rgu.ac.uk address."
+          title="Use your RGU email address (e.g. name@rgu.ac.uk)"
+          pattern=".+@rgu\.ac\.uk"
+          required
+        />
+        <FormField
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          hint="At least 6 characters."
+          minLength={6}
+          required
+        />
+        <FormField
+          label="Confirm password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          minLength={6}
+          required
+        />
+        <SubmitButton>Create account</SubmitButton>
+      </form>
+    </AuthCard>
+  );
 }

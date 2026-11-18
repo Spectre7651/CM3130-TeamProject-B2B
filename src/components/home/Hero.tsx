@@ -10,10 +10,10 @@ export default function Hero() {
       />
 
       <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
-        <p className="text-accent mb-4 text-sm font-semibold uppercase tracking-widest">
+        <p className="text-accent mb-4 text-sm font-semibold tracking-widest uppercase">
           School of Computing, Engineering &amp; Technology
         </p>
-        <h1 className="max-w-3xl text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
+        <h1 className="max-w-3xl text-4xl leading-tight font-bold sm:text-5xl lg:text-6xl">
           The RGU Robotics Lab
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-white/80 sm:text-xl">
@@ -28,12 +28,6 @@ export default function Hero() {
             className="bg-accent rounded-md px-6 py-3 text-center font-semibold text-white shadow-lg transition hover:brightness-110"
           >
             Browse equipment
-          </Link>
-          <Link
-            href="/login"
-            className="text-brand hover:bg-brand-light rounded-md bg-white px-6 py-3 text-center font-semibold shadow-lg transition"
-          >
-            Log in to book
           </Link>
         </div>
       </div>
