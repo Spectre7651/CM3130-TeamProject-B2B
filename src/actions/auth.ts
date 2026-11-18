@@ -50,5 +50,5 @@ export async function logout() {
   const supabase = createClient(await cookies());
   await supabase.auth.signOut();
   revalidatePath("/", "layout"); // Clear cache showing user is logged in
-  redirect("/");
+  redirect("/?notice=logged-out");
 }
