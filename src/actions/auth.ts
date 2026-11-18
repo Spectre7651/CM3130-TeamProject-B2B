@@ -7,7 +7,15 @@ import { createClient } from "@/utils/supabase/server";
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@rgu\.ac\.uk$/i;
 
+function safeNext(value: FormDataEntryValue | null): string {
+  if (typeof value !== "string") return "/";
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\"))
+    return "/";
+  return value;
+}
+
 export async function login(formData: FormData) {
+  const next = safeNext(formData.get("next"));
   const supabase = createClient(await cookies());
 
   const { error } = await supabase.auth.signInWithPassword({
@@ -15,10 +23,14 @@ export async function login(formData: FormData) {
     password: formData.get("password") as string,
   });
 
-  if (error) redirect(`/login?error=${encodeURIComponent(error.message)}`);
+  if (error) {
+    const params = new URLSearchParams({ error: error.message });
+    if (next !== "/") params.set("next", next);
+    redirect(`/login?${params}`);
+  }
 
   revalidatePath("/", "layout"); // Clear cache showing user is logged out
-  redirect("/");
+  redirect(next);
 }
 
 export async function signup(formData: FormData) {

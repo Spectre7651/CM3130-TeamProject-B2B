@@ -34,6 +34,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       </Suspense>
 
       <form action={login} className="space-y-5">
+        <Suspense fallback={null}>
+          <NextField searchParams={searchParams} />
+        </Suspense>
         <FormField
           label="Email"
           name="email"
@@ -53,4 +56,15 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       </form>
     </AuthCard>
   );
+}
+
+// Carries ?next= through the form so logging in returns to where you were.
+async function NextField({
+  searchParams,
+}: {
+  searchParams: PageProps<"/login">["searchParams"];
+}) {
+  const { next } = await searchParams;
+  if (typeof next !== "string") return null;
+  return <input type="hidden" name="next" value={next} />;
 }

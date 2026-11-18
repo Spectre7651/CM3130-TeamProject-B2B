@@ -1,19 +1,6 @@
 import type { Metadata } from "next";
-import { equipment } from "@/data/equipment";
-
-// Figures are worked out from the equipment catalogue so they stay in step
-// with the Equipment page.
-const stats = [
-  { label: "Types of equipment", value: equipment.length },
-  {
-    label: "Units available",
-    value: equipment.reduce((total, item) => total + item.quantity, 0),
-  },
-  {
-    label: "Categories",
-    value: new Set(equipment.map((item) => item.category)).size,
-  },
-];
+import { Suspense } from "react";
+import { getRobots, groupByModel } from "@/data/robots";
 
 const offerings = [
   {
@@ -54,10 +41,10 @@ export default function AboutPage() {
         />
 
         <div className="relative mx-auto max-w-6xl px-4 py-16 sm:py-20">
-          <p className="text-accent mb-4 text-sm font-semibold uppercase tracking-widest">
+          <p className="text-accent mb-4 text-sm font-semibold tracking-widest uppercase">
             About the Lab
           </p>
-          <h1 className="max-w-3xl text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">
+          <h1 className="max-w-3xl text-3xl leading-tight font-bold sm:text-4xl lg:text-5xl">
             A hands-on space for robotics at RGU
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-white/80">
@@ -71,18 +58,9 @@ export default function AboutPage() {
 
       {/* Stats strip */}
       <section className="border-brand/10 border-b bg-white">
-        <dl className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-3">
-          {stats.map((stat) => (
-            <div key={stat.label} className="border-accent border-l-4 pl-4">
-              <dt className="text-foreground/70 text-sm font-semibold uppercase tracking-widest">
-                {stat.label}
-              </dt>
-              <dd className="text-brand-dark mt-1 text-3xl font-bold">
-                {stat.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Suspense fallback={<StatsSkeleton />}>
+          <Stats />
+        </Suspense>
       </section>
 
       {/* What the lab offers */}
@@ -114,5 +92,51 @@ export default function AboutPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+async function Stats() {
+  const robots = await getRobots();
+  const stats = [
+    { label: "Types of equipment", value: groupByModel(robots).length },
+    { label: "Units in the lab", value: robots.length },
+    {
+      label: "Approval required",
+      value: robots.filter((robot) => robot.approval_needed).length,
+    },
+  ];
+
+  return (
+    <dl className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-3">
+      {stats.map((stat) => (
+        <div key={stat.label} className="border-accent border-l-4 pl-4">
+          <dt className="text-foreground/70 text-sm font-semibold tracking-widest uppercase">
+            {stat.label}
+          </dt>
+          <dd className="text-brand-dark mt-1 text-3xl font-bold">
+            {stat.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function StatsSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-3"
+    >
+      {Array.from({ length: 3 }, (_, i) => (
+        <div
+          key={i}
+          className="border-accent h-16 animate-pulse border-l-4 pl-4"
+        >
+          <div className="bg-brand-light h-4 w-32 rounded" />
+          <div className="bg-brand-light mt-3 h-8 w-12 rounded" />
+        </div>
+      ))}
+    </div>
   );
 }
