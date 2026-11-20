@@ -3,16 +3,15 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createClient } from "@/utils/supabase/server";
-import { equipment } from "@/data/equipment";
+import { getRobotModel } from "@/data/robots";
+import { MAX_HOURS_WITHOUT_APPROVAL } from "@/utils/booking";
 
-function fail(message: string, item?: string): never {
-  const params = new URLSearchParams({ error: message });
-  if (item) params.set("item", item);
-  redirect(`/book?${params}`);
+function backTo(slug: string, params: Record<string, string>): never {
+  redirect(`/equipment/${slug}?${new URLSearchParams(params)}`);
 }
 
 export async function createBooking(formData: FormData) {
-  const slug = formData.get("equipment") as string;
+  const slug = (formData.get("equipment") as string) ?? "";
   const date = formData.get("date") as string;
   const startTime = formData.get("startTime") as string;
   const hours = Number(formData.get("hours"));
@@ -23,24 +22,34 @@ export async function createBooking(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    redirect("/login?error=Please%20log%20in%20to%20book%20equipment");
+    redirect(
+      `/login?${new URLSearchParams({
+        error: "Please log in to book equipment",
+        next: `/equipment/${slug}`,
+      })}`,
+    );
   }
 
-  const item = equipment.find((e) => e.slug === slug);
-  if (!item) fail("Please choose a piece of equipment");
+  const model = await getRobotModel(slug);
+  if (!model) redirect("/equipment");
 
-  if (!date || !startTime) fail("Please choose a date and start time", slug);
+  const fail = (message: string): never => backTo(slug, { error: message });
+
+  if (!date || !startTime) fail("Please choose a date and start time");
 
   const start = new Date(`${date}T${startTime}`);
-  if (Number.isNaN(start.getTime())) fail("Invalid date or time", slug);
-  if (start < new Date()) fail("Bookings can't start in the past", slug);
+  if (Number.isNaN(start.getTime())) fail("Invalid date or time");
+  if (start < new Date()) fail("Bookings can't start in the past");
 
-  if (!Number.isInteger(hours) || hours < 1 || hours > item.maxHours) {
-    fail(`${item.name} can be booked for 1–${item.maxHours} hours`, slug);
+  if (!Number.isInteger(hours) || hours < 1) {
+    fail("Bookings must be at least 1 whole hour");
   }
 
+  const needsApproval =
+    model.approvalNeeded || hours > MAX_HOURS_WITHOUT_APPROVAL;
+
   if (purpose.length < 5) {
-    fail("Please tell us briefly what the booking is for", slug);
+    fail("Please tell us briefly what the booking is for");
   }
 
   // TODO: save to Supabase once the bookings table exists, e.g.
@@ -48,9 +57,12 @@ export async function createBooking(formData: FormData) {
   //   user_id: user.id, equipment_slug: slug, starts_at: start, hours, purpose,
   // });
   // and check the item isn't already fully booked for that slot.
+  // Store `needsApproval` so technicians can review pending requests.
 
-  const params = new URLSearchParams({
-    success: `${item.name} booked for ${date} at ${startTime} (${hours}h)`,
+  const summary = `${model.name} for ${date} at ${startTime} (${hours}h)`;
+  backTo(slug, {
+    success: needsApproval
+      ? `Request sent: ${summary}. A technician needs to approve it.`
+      : `Booked ${summary}`,
   });
-  redirect(`/book?${params}`);
 }

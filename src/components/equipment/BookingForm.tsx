@@ -1,58 +1,23 @@
-import { Suspense } from "react";
 import { createBooking } from "@/actions/booking";
-import { equipment } from "@/data/equipment";
+import { MAX_HOURS_WITHOUT_APPROVAL } from "@/utils/booking";
 
 const inputClass =
   "focus:border-brand focus:ring-brand/30 w-full rounded border border-gray-300 bg-white px-3 py-2 focus:ring-2 focus:outline-none";
 const labelClass = "text-brand-dark mb-1 block text-sm font-semibold";
 
-export default function BookPage({ searchParams }: PageProps<"/book">) {
-  return (
-    <main className="bg-brand-light flex-1 px-4 py-12">
-      <div className="mx-auto max-w-2xl">
-        <h1 className="text-brand-dark text-3xl font-bold">Book equipment</h1>
-        <p className="text-foreground/80 mt-2">
-          Reserve lab hardware for your project. You need to be logged in with
-          your RGU account to make a booking.
-        </p>
-
-        <Suspense fallback={<BookingForm />}>
-          <BookingFormWithParams searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </main>
-  );
-}
-
-async function BookingFormWithParams({
-  searchParams,
-}: {
-  searchParams: PageProps<"/book">["searchParams"];
-}) {
-  const { item, error, success } = await searchParams;
-  return (
-    <BookingForm
-      selected={typeof item === "string" ? item : undefined}
-      error={typeof error === "string" ? error : undefined}
-      success={typeof success === "string" ? success : undefined}
-    />
-  );
-}
-
-function BookingForm({
-  selected,
+export default function BookingForm({
+  slug,
   error,
   success,
 }: {
-  selected?: string;
+  slug: string;
   error?: string;
   success?: string;
 }) {
   return (
-    <form
-      action={createBooking}
-      className="border-brand mt-8 flex flex-col gap-5 rounded-lg border-t-4 bg-white p-6 shadow-sm"
-    >
+    <form action={createBooking} className="mt-4 flex flex-col gap-5">
+      <input type="hidden" name="equipment" value={slug} />
+
       {error && (
         <p className="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -63,28 +28,6 @@ function BookingForm({
           {success}
         </p>
       )}
-
-      <div>
-        <label htmlFor="equipment" className={labelClass}>
-          Equipment
-        </label>
-        <select
-          id="equipment"
-          name="equipment"
-          required
-          defaultValue={selected ?? ""}
-          className={inputClass}
-        >
-          <option value="" disabled>
-            Choose an item…
-          </option>
-          {equipment.map((e) => (
-            <option key={e.slug} value={e.slug}>
-              {e.name} (max {e.maxHours}h)
-            </option>
-          ))}
-        </select>
-      </div>
 
       <div className="grid gap-5 sm:grid-cols-3">
         <div>
@@ -124,10 +67,13 @@ function BookingForm({
             type="number"
             required
             min={1}
-            max={8}
             defaultValue={1}
+            aria-describedby="hours-hint"
             className={inputClass}
           />
+          <p id="hours-hint" className="text-foreground/60 mt-1 text-xs">
+            Over {MAX_HOURS_WITHOUT_APPROVAL}h needs approval
+          </p>
         </div>
       </div>
 
