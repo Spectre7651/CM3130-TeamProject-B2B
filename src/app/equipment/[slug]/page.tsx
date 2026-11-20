@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getRobotModel, roomsFor } from "@/data/robots";
 import { createClient } from "@/utils/supabase/server";
+import BookingForm from "@/components/equipment/BookingForm";
 
 export async function generateMetadata({
   params,
@@ -20,6 +21,7 @@ export async function generateMetadata({
 
 export default function EquipmentItemPage({
   params,
+  searchParams,
 }: PageProps<"/equipment/[slug]">) {
   return (
     <main className="bg-brand-light flex-1 px-4 py-12">
@@ -36,7 +38,7 @@ export default function EquipmentItemPage({
         </Suspense>
 
         <Suspense fallback={<PanelSkeleton />}>
-          <BookingPanel params={params} />
+          <BookingPanel params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </main>
@@ -101,8 +103,10 @@ function ItemSkeleton() {
 
 async function BookingPanel({
   params,
+  searchParams,
 }: {
   params: PageProps<"/equipment/[slug]">["params"];
+  searchParams: PageProps<"/equipment/[slug]">["searchParams"];
 }) {
   await connection();
   const supabase = createClient(await cookies());
@@ -142,11 +146,19 @@ async function BookingPanel({
     );
   }
 
+  const { slug } = await params;
+  const { error, success } = await searchParams;
+
   return (
     <section className="border-accent mt-6 rounded-lg border-l-4 bg-white p-6 shadow-sm">
       <h2 className="text-brand-dark text-lg font-semibold">
         Book this equipment
       </h2>
+      <BookingForm
+        slug={slug}
+        error={typeof error === "string" ? error : undefined}
+        success={typeof success === "string" ? success : undefined}
+      />
     </section>
   );
 }
