@@ -2,15 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { connection } from "next/server";
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
 import { logout } from "@/actions/auth";
+import { getCurrentUser } from "@/utils/auth";
 import { navLinks } from "@/components/SiteHeader";
+import LoginLink from "@/components/LoginLink";
 
-const accountLinks = [
-  { href: "/login", label: "Log in" },
-  { href: "/register", label: "Create an account" },
-];
 const footerLinkClass = "text-white/80 transition-colors hover:text-white";
 
 export default function SiteFooter() {
@@ -96,10 +92,7 @@ async function CopyrightYear() {
 
 async function AccountLinks() {
   await connection();
-  const supabase = createClient(await cookies());
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (user) {
     return (
@@ -116,13 +109,14 @@ async function AccountLinks() {
 
   return (
     <ul className="mt-4 space-y-2">
-      {accountLinks.map((link) => (
-        <li key={link.href}>
-          <Link href={link.href} className={footerLinkClass}>
-            {link.label}
-          </Link>
-        </li>
-      ))}
+      <li>
+        <LoginLink className={footerLinkClass}>Log in</LoginLink>
+      </li>
+      <li>
+        <Link href="/register" className={footerLinkClass}>
+          Create an account
+        </Link>
+      </li>
     </ul>
   );
 }
