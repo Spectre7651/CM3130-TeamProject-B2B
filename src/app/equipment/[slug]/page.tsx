@@ -147,7 +147,26 @@ async function BookingPanel({
   }
 
   const { slug } = await params;
-  const { error, success } = await searchParams;
+  const model = await getRobotModel(slug);
+  if (!model) notFound();
+
+  if (model.inService === 0) {
+    return (
+      <section className="border-accent mt-6 rounded-lg border-l-4 bg-white p-6 shadow-sm">
+        <h2 className="text-brand-dark text-lg font-semibold">
+          Currently out of service
+        </h2>
+        <p className="text-foreground/70 mt-1">
+          This equipment can&apos;t be booked right now. Ask a technician for
+          more information.
+        </p>
+      </section>
+    );
+  }
+
+  const query = await searchParams;
+  const str = (key: string) =>
+    typeof query[key] === "string" ? query[key] : undefined;
 
   return (
     <section className="border-accent mt-6 rounded-lg border-l-4 bg-white p-6 shadow-sm">
@@ -156,8 +175,15 @@ async function BookingPanel({
       </h2>
       <BookingForm
         slug={slug}
-        error={typeof error === "string" ? error : undefined}
-        success={typeof success === "string" ? success : undefined}
+        units={model.units}
+        inService={model.inService}
+        error={str("error")}
+        values={{
+          start: str("start"),
+          end: str("end"),
+          count: str("count"),
+          purpose: str("purpose"),
+        }}
       />
     </section>
   );

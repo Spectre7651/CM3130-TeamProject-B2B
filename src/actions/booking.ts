@@ -1,21 +1,39 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createClient } from "@/utils/supabase/server";
 import { getRobotModel } from "@/data/robots";
-import { MAX_HOURS_WITHOUT_APPROVAL } from "@/utils/booking";
-
-function backTo(slug: string, params: Record<string, string>): never {
-  redirect(`/equipment/${slug}?${new URLSearchParams(params)}`);
-}
+import {
+  CLOSE_TIME,
+  OPEN_TIME,
+  hoursBetween,
+  isOnSlot,
+  isValidEndTime,
+  isValidStartTime,
+  isWeekend,
+  labNow,
+  parseLocalDateTime,
+} from "@/utils/booking";
 
 export async function createBooking(formData: FormData) {
-  const slug = (formData.get("equipment") as string) ?? "";
-  const date = formData.get("date") as string;
-  const startTime = formData.get("startTime") as string;
-  const hours = Number(formData.get("hours"));
-  const purpose = ((formData.get("purpose") as string) ?? "").trim();
+  const slug = String(formData.get("equipment") ?? "");
+  const rawStart = String(formData.get("start") ?? "");
+  const rawEnd = String(formData.get("end") ?? "");
+  const rawCount = String(formData.get("count") ?? "1");
+  const purpose = String(formData.get("purpose") ?? "").trim();
+
+  const fail: (message: string) => never = (message) =>
+    redirect(
+      `/equipment/${slug}?${new URLSearchParams({
+        error: message,
+        start: rawStart,
+        end: rawEnd,
+        count: rawCount,
+        purpose,
+      })}`,
+    );
 
   const supabase = createClient(await cookies());
   const {
@@ -33,36 +51,46 @@ export async function createBooking(formData: FormData) {
   const model = await getRobotModel(slug);
   if (!model) redirect("/equipment");
 
-  const fail = (message: string): never => backTo(slug, { error: message });
+  const start = parseLocalDateTime(rawStart);
+  const end = parseLocalDateTime(rawEnd);
+  if (!start || !end) fail("Please choose a start and end date and time");
+  if (!isOnSlot(start) || !isOnSlot(end))
+    fail("Bookings must start and end on the hour or half hour");
+  if (!isValidStartTime(start) || !isValidEndTime(end))
+    fail(
+      `Bookings must be within opening hours (${OPEN_TIME} to ${CLOSE_TIME})`,
+    );
+  if (isWeekend(start) || isWeekend(end))
+    fail("Bookings can't start or end on a weekend");
+  if (start.value < labNow()) fail("Bookings can't start in the past");
+  if (hoursBetween(start, end) <= 0)
+    fail("The booking must end after it starts");
 
-  if (!date || !startTime) fail("Please choose a date and start time");
+  const count = Number(rawCount);
+  if (!Number.isInteger(count) || count < 1) fail("Please book at least one");
+  if (model.inService === 0) fail("This equipment is currently out of service");
+  if (count > model.inService)
+    fail(
+      `Only ${model.inService} of these ${model.inService === 1 ? "is" : "are"} in service`,
+    );
 
-  const start = new Date(`${date}T${startTime}`);
-  if (Number.isNaN(start.getTime())) fail("Invalid date or time");
-  if (start < new Date()) fail("Bookings can't start in the past");
-
-  if (!Number.isInteger(hours) || hours < 1) {
-    fail("Bookings must be at least 1 whole hour");
-  }
-
-  const needsApproval =
-    model.approvalNeeded || hours > MAX_HOURS_WITHOUT_APPROVAL;
-
-  if (purpose.length < 5) {
+  if (purpose.length < 5)
     fail("Please tell us briefly what the booking is for");
-  }
 
-  // TODO: save to Supabase once the bookings table exists, e.g.
-  // await supabase.from("bookings").insert({
-  //   user_id: user.id, equipment_slug: slug, starts_at: start, hours, purpose,
-  // });
-  // and check the item isn't already fully booked for that slot.
-  // Store `needsApproval` so technicians can review pending requests.
+  const { data: booking, error } = await supabase
+    .rpc("create_booking", {
+      p_robot_ids: model.ids,
+      p_count: count,
+      p_start: start.value,
+      p_end: end.value,
+      p_reason: purpose,
+    })
+    .single<{ approved: number | null }>();
 
-  const summary = `${model.name} for ${date} at ${startTime} (${hours}h)`;
-  backTo(slug, {
-    success: needsApproval
-      ? `Request sent: ${summary}. A technician needs to approve it.`
-      : `Booked ${summary}`,
-  });
+  if (error || !booking) fail(error?.message ?? "Could not create the booking");
+
+  revalidatePath("/bookings");
+  redirect(
+    `/bookings?notice=${booking.approved === 1 ? "booking-created" : "booking-requested"}`,
+  );
 }

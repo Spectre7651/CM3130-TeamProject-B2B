@@ -7,6 +7,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 const notices: Record<string, string> = {
   "logged-out": "You have been logged out.",
   "password-changed": "Your password has been changed.",
+  "booking-created": "Your booking is confirmed.",
+  "booking-requested":
+    "Booking requested. A technician needs to approve it before it's confirmed.",
 };
 
 const DISPLAY_MS = 4000;

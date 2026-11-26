@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { isOutOfService } from "@/utils/booking";
 
 export type HomeLocation = {
   room?: string;
@@ -13,6 +14,7 @@ export type Robot = {
   name: string | null;
   description: string | null;
   approval_needed: boolean | null;
+  current_status: unknown;
   home_location: HomeLocation | null;
 };
 
@@ -23,6 +25,10 @@ export type RobotModel = {
   name: string;
   description: string | null;
   units: number;
+  /** `public.robots.id` of every unit of this model. */
+  ids: string[];
+  /** Units that aren't marked broken/unavailable. */
+  inService: number;
   approvalNeeded: boolean;
   locations: HomeLocation[];
 };
@@ -41,7 +47,9 @@ export async function getRobots(): Promise<Robot[]> {
 
   const { data, error } = await supabase
     .from("robots")
-    .select("id, name, description, approval_needed, home_location")
+    .select(
+      "id, name, description, approval_needed, current_status, home_location",
+    )
     .order("name");
 
   if (error) throw new Error(`Could not load robots: ${error.message}`);
@@ -58,11 +66,15 @@ export function groupByModel(robots: Robot[]): RobotModel[] {
       name,
       description: robot.description,
       units: 0,
+      ids: [],
+      inService: 0,
       approvalNeeded: false,
       locations: [],
     };
 
     model.units += 1;
+    model.ids.push(robot.id);
+    if (!isOutOfService(robot.current_status)) model.inService += 1;
     model.approvalNeeded ||= robot.approval_needed === true;
 
     const location = robot.home_location;
