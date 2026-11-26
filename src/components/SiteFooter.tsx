@@ -4,7 +4,7 @@ import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { logout } from "@/actions/auth";
 import { getCurrentUser } from "@/utils/auth";
-import { navLinks } from "@/components/SiteHeader";
+import { accountLinks, navLinks } from "@/components/SiteHeader";
 import LoginLink from "@/components/LoginLink";
 
 const footerLinkClass = "text-white/80 transition-colors hover:text-white";
@@ -98,6 +98,13 @@ async function AccountLinks() {
     return (
       <ul className="mt-4 space-y-2">
         <li className="text-sm break-all text-white/60">{user.email}</li>
+        {accountLinks.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className={footerLinkClass}>
+              {link.label}
+            </Link>
+          </li>
+        ))}
         <li>
           <form action={logout}>
             <button className={footerLinkClass}>Log out</button>

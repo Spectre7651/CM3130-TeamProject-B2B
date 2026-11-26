@@ -18,7 +18,7 @@ const adminLinks = [
   { href: "/admin/assets", label: "Asset info" },
 ];
 
-const accountLinks = [
+export const accountLinks = [
   { href: "/bookings", label: "Your bookings" },
   { href: "/settings", label: "Settings" },
 ];

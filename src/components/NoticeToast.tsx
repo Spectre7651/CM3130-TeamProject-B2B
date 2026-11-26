@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 // Server actions redirect with ?notice=<key> to show one of these once.
 const notices: Record<string, string> = {
   "logged-out": "You have been logged out.",
+  "password-changed": "Your password has been changed.",
 };
 
 const DISPLAY_MS = 4000;

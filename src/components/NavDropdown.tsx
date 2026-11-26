@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
 
 export default function NavDropdown({
   label,
@@ -17,13 +16,6 @@ export default function NavDropdown({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const pathname = usePathname();
-
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
-    setOpen(false);
-  }
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +59,9 @@ export default function NavDropdown({
       {open && (
         <div
           id={menuId}
+          onClick={(e) => {
+            if ((e.target as Element).closest("a")) setOpen(false);
+          }}
           className="absolute right-0 z-50 mt-2 flex w-56 flex-col rounded border bg-white py-2 shadow-lg"
         >
           {children}
