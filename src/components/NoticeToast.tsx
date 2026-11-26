@@ -10,9 +10,7 @@ const notices: Record<string, string> = {
   "booking-created": "Your booking is confirmed.",
   "booking-requested":
     "Booking requested. A technician needs to approve it before it's confirmed.",
-  "asset-added": "Asset added.",
-  "asset-saved": "Asset saved.",
-  "asset-deleted": "Asset deleted.",
+  "booking-returned": "Thanks, the equipment is marked as returned.",
 };
 
 const DISPLAY_MS = 4000;
