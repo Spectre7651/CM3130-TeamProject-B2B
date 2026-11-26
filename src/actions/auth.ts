@@ -64,3 +64,34 @@ export async function logout() {
   revalidatePath("/", "layout"); // Clear cache showing user is logged in
   redirect("/?notice=logged-out");
 }
+
+export async function changePassword(formData: FormData) {
+  const current = formData.get("currentPassword") as string;
+  const password = formData.get("password") as string;
+  const confirm = formData.get("confirmPassword") as string;
+
+  const fail = (message: string): never =>
+    redirect(`/settings?${new URLSearchParams({ error: message })}`);
+
+  const supabase = createClient(await cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) redirect("/login?next=/settings");
+
+  if (password !== confirm) fail("New passwords do not match");
+  if (password === current)
+    fail("New password must be different from your current one");
+
+  // Supabase wont check password so we check it by attempting to sign in with it.
+  const { error: verifyError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: current,
+  });
+  if (verifyError) fail("Current password is incorrect");
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) fail(error.message);
+
+  redirect("/settings?notice=password-changed");
+}

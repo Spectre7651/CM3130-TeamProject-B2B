@@ -2,38 +2,52 @@
 -- `supabase db reset`; never applied to the hosted project.
 
 -- ---------------------------------------------------------------------------
--- Test user: user@rgu.ac.uk / password
+-- Test users (password for all: "password")
+--   user@rgu.ac.uk   no role
+--   tech@rgu.ac.uk   technician
+--   admin@rgu.ac.uk  admin
 -- ---------------------------------------------------------------------------
 do $$
 declare
-  test_user_id uuid := '00000000-0000-4000-8000-000000000001';
+  test_user record;
 begin
-  insert into auth.users (
-    instance_id, id, aud, role, email, encrypted_password,
-    email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
-    created_at, updated_at,
-    confirmation_token, email_change, email_change_token_new, recovery_token
-  ) values (
-    '00000000-0000-0000-0000-000000000000', test_user_id,
-    'authenticated', 'authenticated', 'user@rgu.ac.uk',
-    extensions.crypt('password', extensions.gen_salt('bf')),
-    now(), '{"provider":"email","providers":["email"]}', '{}',
-    now(), now(),
-    '', '', '', ''
-  );
+  for test_user in
+    select * from (values
+      ('00000000-0000-4000-8000-000000000001'::uuid, 'user@rgu.ac.uk', null::public.user_role),
+      ('00000000-0000-4000-8000-000000000002'::uuid, 'tech@rgu.ac.uk', 'technician'),
+      ('00000000-0000-4000-8000-000000000003'::uuid, 'admin@rgu.ac.uk', 'admin')
+    ) as t(id, email, role)
+  loop
+    insert into auth.users (
+      instance_id, id, aud, role, email, encrypted_password,
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      created_at, updated_at,
+      confirmation_token, email_change, email_change_token_new, recovery_token
+    ) values (
+      '00000000-0000-0000-0000-000000000000', test_user.id,
+      'authenticated', 'authenticated', test_user.email,
+      extensions.crypt('password', extensions.gen_salt('bf')),
+      now(), '{"provider":"email","providers":["email"]}', '{}',
+      now(), now(),
+      '', '', '', ''
+    );
 
-  insert into auth.identities (
-    id, user_id, provider_id, identity_data, provider,
-    last_sign_in_at, created_at, updated_at
-  ) values (
-    gen_random_uuid(), test_user_id, test_user_id::text,
-    jsonb_build_object(
-      'sub', test_user_id::text,
-      'email', 'user@rgu.ac.uk',
-      'email_verified', true
-    ),
-    'email', now(), now(), now()
-  );
+    insert into auth.identities (
+      id, user_id, provider_id, identity_data, provider,
+      last_sign_in_at, created_at, updated_at
+    ) values (
+      gen_random_uuid(), test_user.id, test_user.id::text,
+      jsonb_build_object(
+        'sub', test_user.id::text,
+        'email', test_user.email,
+        'email_verified', true
+      ),
+      'email', now(), now(), now()
+    );
+
+    -- The profile row is created by the on_auth_user_created trigger.
+    update public.profiles set role = test_user.role where id = test_user.id;
+  end loop;
 end $$;
 
 -- ---------------------------------------------------------------------------
