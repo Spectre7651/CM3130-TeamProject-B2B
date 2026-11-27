@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { labNow } from "@/utils/booking";
 import type { Booking } from "@/data/bookings";
 import {
   dayLabel,
@@ -17,6 +18,11 @@ const MAX_PER_DAY = 2;
 const timeOf = (timestamp: string | null) => timestamp?.slice(11, 16) ?? "";
 const dayOf = (timestamp: string) => timestamp.slice(0, 10);
 const isApproved = (booking: Booking) => booking.approved === 1;
+/** Confirmed, already started, not returned yet. */
+const canReturn = (booking: Booking) =>
+  isApproved(booking) &&
+  !booking.returned_at &&
+  booking.booking_start!.slice(0, 16) <= labNow();
 
 /** Which bookings fall on each `YYYY-MM-DD`; multi-day bookings appear on every day. */
 function groupByDay(bookings: Booking[]) {
@@ -216,15 +222,31 @@ function BookingRow({ booking }: { booking: Booking }) {
             "No details"}
         </p>
       </div>
-      <span
-        className={`self-start rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap sm:self-auto ${
-          isApproved(booking)
-            ? "bg-brand/10 text-brand"
-            : "bg-accent/10 text-accent"
-        }`}
-      >
-        {isApproved(booking) ? "Approved" : "Pending approval"}
-      </span>
+      <div className="flex items-center gap-2 self-start sm:self-auto">
+        {booking.returned_at ? (
+          <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold whitespace-nowrap text-green-800">
+            Returned
+          </span>
+        ) : (
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap ${
+              isApproved(booking)
+                ? "bg-brand/10 text-brand"
+                : "bg-accent/10 text-accent"
+            }`}
+          >
+            {isApproved(booking) ? "Approved" : "Pending approval"}
+          </span>
+        )}
+        {canReturn(booking) && (
+          <Link
+            href={`/bookings/${booking.id}/return`}
+            className="bg-brand hover:bg-brand-dark rounded-md px-3 py-1 text-xs font-semibold text-white transition-colors"
+          >
+            Return
+          </Link>
+        )}
+      </div>
     </li>
   );
 }

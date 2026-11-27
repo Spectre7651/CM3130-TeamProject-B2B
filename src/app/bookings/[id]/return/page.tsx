@@ -32,7 +32,7 @@ export default function ReturnPage({
           href="/bookings"
           className="text-brand hover:text-accent text-sm font-semibold hover:underline"
         >
-          &larr; Your bookings
+          &larr; My bookings
         </Link>
 
         <Suspense fallback={<PanelSkeleton />}>

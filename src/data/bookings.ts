@@ -9,6 +9,7 @@ export type Booking = {
   location: string | null;
   approved: number | null;
   reason: string | null;
+  returned_at: string | null;
 };
 
 export async function getMyBookingsForMonth(
@@ -20,7 +21,9 @@ export async function getMyBookingsForMonth(
 
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, booking_start, booking_end, location, approved, reason")
+    .select(
+      "id, booking_start, booking_end, location, approved, reason, returned_at",
+    )
     .eq("userid", userId)
     .lt("booking_start", dateKey(next.year, next.month, 1))
     .gte("booking_end", dateKey(month.year, month.month, 1))
