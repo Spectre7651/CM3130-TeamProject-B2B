@@ -15,6 +15,7 @@ const notices: Record<string, string> = {
   "asset-deleted": "Asset deleted.",
   "booking-approved": "Booking approved.",
   "booking-rejected": "Booking rejected.",
+  "booking-returned": "Thanks, the equipment is marked as returned.",
 };
 
 const DISPLAY_MS = 4000;

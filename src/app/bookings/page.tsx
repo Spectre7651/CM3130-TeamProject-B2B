@@ -63,6 +63,7 @@ async function Calendar({
       bookings={bookings}
       today={today}
       basePath="/bookings"
+      allowReturns
       emptyMessage={
         <>
           You have no bookings this month.{" "}

@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { labNow } from "@/utils/booking";
 import type { Booking } from "@/data/bookings";
 import {
   dayLabel,
@@ -19,30 +20,41 @@ const dayOf = (timestamp: string) => timestamp.slice(0, 10);
 const endDayOf = (booking: Booking) =>
   dayOf(booking.booking_end ?? booking.booking_start!);
 
-export type Status = "approved" | "pending" | "rejected";
+/** Confirmed, already started, not returned yet. */
+const canReturn = (booking: Booking) =>
+  booking.approved === 1 &&
+  !booking.returned_at &&
+  booking.booking_start!.slice(0, 16) <= labNow();
+
+export type Status = "approved" | "pending" | "rejected" | "returned";
 export const statusOf = (booking: Booking): Status =>
-  booking.approved === 1
-    ? "approved"
-    : booking.approved === 0
-      ? "rejected"
-      : "pending";
+  booking.returned_at
+    ? "returned"
+    : booking.approved === 1
+      ? "approved"
+      : booking.approved === 0
+        ? "rejected"
+        : "pending";
 
 const STATUS_LABEL: Record<Status, string> = {
   approved: "Approved",
   pending: "Pending approval",
   rejected: "Rejected",
+  returned: "Returned",
 };
 
 const BAR_STYLE: Record<Status, string> = {
   approved: "bg-brand text-white",
   pending: "border border-dashed border-accent bg-white text-accent",
   rejected: "bg-gray-200 text-gray-500 line-through",
+  returned: "bg-green-700 text-white",
 };
 
 const BADGE_STYLE: Record<Status, string> = {
   approved: "bg-brand/10 text-brand",
   pending: "bg-accent/10 text-accent",
   rejected: "bg-gray-100 text-gray-500",
+  returned: "bg-green-50 text-green-800",
 };
 
 type Segment = {
@@ -98,6 +110,8 @@ export type BookingCalendarProps = {
   basePath: string;
   emptyMessage: ReactNode;
   renderActions?: (booking: Booking) => ReactNode;
+  /** Show a Return link on the user's own bookings once they've started. */
+  allowReturns?: boolean;
 };
 
 export default function BookingCalendar({
@@ -107,6 +121,7 @@ export default function BookingCalendar({
   basePath,
   emptyMessage,
   renderActions,
+  allowReturns = false,
 }: BookingCalendarProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const calendarRef = useRef<HTMLElement>(null);
@@ -188,7 +203,19 @@ export default function BookingCalendar({
                 booking={booking}
                 selected={booking.id === selectedId}
                 onSelect={() => select(booking.id, "list")}
-                actions={renderActions?.(booking)}
+                actions={
+                  <>
+                    {allowReturns && canReturn(booking) && (
+                      <Link
+                        href={`/bookings/${booking.id}/return`}
+                        className="bg-brand hover:bg-brand-dark rounded-md px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition-colors"
+                      >
+                        Return
+                      </Link>
+                    )}
+                    {renderActions?.(booking)}
+                  </>
+                }
               />
             ))}
           </ul>
@@ -388,7 +415,9 @@ function BookingRow({
           {STATUS_LABEL[status]}
         </span>
       </button>
-      {actions && <div className="px-3 pb-3">{actions}</div>}
+      <div className="flex flex-wrap justify-end gap-2 px-3 pb-3 empty:hidden">
+        {actions}
+      </div>
     </li>
   );
 }

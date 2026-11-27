@@ -11,6 +11,7 @@ export type Booking = {
   reason: string | null;
   title: string;
   locations: string[];
+  returned_at: string | null;
   email?: string | null;
 };
 
@@ -25,6 +26,7 @@ type BookingRow = {
   approved: number | null;
   reason: string | null;
   assets: unknown;
+  returned_at: string | null;
 };
 
 type AssetRow = {
@@ -52,7 +54,7 @@ async function fetchBookingsForMonth(
   let query = supabase
     .from("bookings")
     .select(
-      "id, userid, booking_start, booking_end, location, approved, reason, assets",
+      "id, userid, booking_start, booking_end, location, approved, reason, assets, returned_at",
     )
     .lt("booking_start", dateKey(next.year, next.month, 1))
     .or(
@@ -116,6 +118,7 @@ async function describeBookings(
       booking_end: row.booking_end,
       approved: row.approved,
       reason: row.reason,
+      returned_at: row.returned_at,
       title,
       locations,
     };

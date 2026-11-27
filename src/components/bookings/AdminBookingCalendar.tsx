@@ -86,7 +86,7 @@ export default function AdminBookingCalendar(
         emptyMessage="Nobody has booked anything this month."
         renderActions={(booking) => {
           const status = statusOf(booking);
-          if (status === "rejected") return null;
+          if (status !== "pending" && status !== "approved") return null;
           const decisions: Decision[] =
             status === "pending" ? ["approve", "reject"] : ["revoke"];
           return (
