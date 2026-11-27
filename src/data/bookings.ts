@@ -11,10 +11,14 @@ export type Booking = {
   reason: string | null;
   title: string;
   locations: string[];
+  email?: string | null;
 };
+
+type Supabase = ReturnType<typeof createClient>;
 
 type BookingRow = {
   id: number;
+  userid: string | null;
   booking_start: string | null;
   booking_end: string | null;
   location: string | null;
@@ -37,29 +41,38 @@ const assetIds = (assets: unknown): string[] =>
 const locationLabel = (location: HomeLocation | null) =>
   [location?.room, location?.sublocation].filter(Boolean).join(" · ");
 
-export async function getMyBookingsForMonth(
-  supabase: ReturnType<typeof createClient>,
-  userId: string,
+async function fetchBookingsForMonth(
+  supabase: Supabase,
   month: Month,
-): Promise<Booking[]> {
+  userId?: string,
+): Promise<BookingRow[]> {
   const next = shiftMonth(month, 1);
   const monthStart = dateKey(month.year, month.month, 1);
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("bookings")
     .select(
-      "id, booking_start, booking_end, location, approved, reason, assets",
+      "id, userid, booking_start, booking_end, location, approved, reason, assets",
     )
-    .eq("userid", userId)
     .lt("booking_start", dateKey(next.year, next.month, 1))
     .or(
       `booking_end.gte.${monthStart},and(booking_end.is.null,booking_start.gte.${monthStart})`,
-    )
+    );
+  if (userId) query = query.eq("userid", userId);
+
+  const { data, error } = await query
     .order("booking_start")
     .returns<BookingRow[]>();
 
   if (error) throw new Error(`Could not load bookings: ${error.message}`);
-  if (!data?.length) return [];
+  return data ?? [];
+}
+
+async function describeBookings(
+  supabase: Supabase,
+  data: BookingRow[],
+): Promise<Booking[]> {
+  if (data.length === 0) return [];
 
   const ids = [...new Set(data.flatMap((row) => assetIds(row.assets)))];
   const assets = new Map<string, AssetRow>();
@@ -106,5 +119,42 @@ export async function getMyBookingsForMonth(
       title,
       locations,
     };
+  });
+}
+
+export async function getMyBookingsForMonth(
+  supabase: Supabase,
+  userId: string,
+  month: Month,
+): Promise<Booking[]> {
+  const rows = await fetchBookingsForMonth(supabase, month, userId);
+  return describeBookings(supabase, rows);
+}
+
+export async function getAllBookingsForMonth(
+  supabase: Supabase,
+  month: Month,
+): Promise<Booking[]> {
+  const rows = await fetchBookingsForMonth(supabase, month);
+  const bookings = await describeBookings(supabase, rows);
+
+  const userIds = [
+    ...new Set(rows.map((row) => row.userid).filter((id) => id !== null)),
+  ];
+  const emails = new Map<string, string>();
+  if (userIds.length > 0) {
+    const { data, error } = await supabase.rpc("booking_user_emails", {
+      p_user_ids: userIds,
+    });
+    if (error) throw new Error(`Could not load who booked: ${error.message}`);
+    const users = (data ?? []) as { id: string; email: string | null }[];
+    for (const user of users) {
+      if (user.email) emails.set(user.id, user.email);
+    }
+  }
+
+  return bookings.map((booking, i) => {
+    const userId = rows[i].userid;
+    return { ...booking, email: userId ? (emails.get(userId) ?? null) : null };
   });
 }

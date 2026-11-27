@@ -13,6 +13,8 @@ const notices: Record<string, string> = {
   "asset-added": "Asset added.",
   "asset-saved": "Asset saved.",
   "asset-deleted": "Asset deleted.",
+  "booking-approved": "Booking approved.",
+  "booking-rejected": "Booking rejected.",
 };
 
 const DISPLAY_MS = 4000;

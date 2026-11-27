@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
@@ -7,6 +8,7 @@ import { createClient } from "@/utils/supabase/server";
 import { getMyBookingsForMonth } from "@/data/bookings";
 import { parseMonth, todayKey } from "@/utils/calendar";
 import BookingCalendar from "@/components/bookings/BookingCalendar";
+import CalendarSkeleton from "@/components/bookings/CalendarSkeleton";
 
 export const metadata: Metadata = {
   title: "My bookings | RGU Robotics Lab",
@@ -55,21 +57,23 @@ async function Calendar({
   const month = parseMonth((await searchParams).month, today);
   const bookings = await getMyBookingsForMonth(supabase, user.id, month);
 
-  return <BookingCalendar month={month} bookings={bookings} today={today} />;
-}
-
-function CalendarSkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      className="border-brand animate-pulse rounded-lg border-t-4 bg-white p-6 shadow-sm"
-    >
-      <div className="bg-brand-light mx-auto h-7 w-48 rounded" />
-      <div className="mt-6 grid grid-cols-7 gap-2">
-        {Array.from({ length: 35 }, (_, i) => (
-          <div key={i} className="bg-brand-light h-16 rounded sm:h-28" />
-        ))}
-      </div>
-    </div>
+    <BookingCalendar
+      month={month}
+      bookings={bookings}
+      today={today}
+      basePath="/bookings"
+      emptyMessage={
+        <>
+          You have no bookings this month.{" "}
+          <Link
+            href="/equipment"
+            className="text-brand hover:text-accent font-semibold hover:underline"
+          >
+            Browse equipment
+          </Link>
+        </>
+      }
+    />
   );
 }

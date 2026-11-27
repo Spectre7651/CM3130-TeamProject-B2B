@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Booking } from "@/data/bookings";
 import {
@@ -19,8 +19,8 @@ const dayOf = (timestamp: string) => timestamp.slice(0, 10);
 const endDayOf = (booking: Booking) =>
   dayOf(booking.booking_end ?? booking.booking_start!);
 
-type Status = "approved" | "pending" | "rejected";
-const statusOf = (booking: Booking): Status =>
+export type Status = "approved" | "pending" | "rejected";
+export const statusOf = (booking: Booking): Status =>
   booking.approved === 1
     ? "approved"
     : booking.approved === 0
@@ -91,15 +91,23 @@ function layoutWeek(week: (string | null)[], bookings: Booking[]) {
   return { segments: placed, lanes: laneEnds.length };
 }
 
+export type BookingCalendarProps = {
+  month: Month;
+  bookings: Booking[];
+  today: string;
+  basePath: string;
+  emptyMessage: ReactNode;
+  renderActions?: (booking: Booking) => ReactNode;
+};
+
 export default function BookingCalendar({
   month,
   bookings,
   today,
-}: {
-  month: Month;
-  bookings: Booking[];
-  today: string;
-}) {
+  basePath,
+  emptyMessage,
+  renderActions,
+}: BookingCalendarProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const calendarRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -125,13 +133,21 @@ export default function BookingCalendar({
         className="border-brand overflow-hidden rounded-lg border-t-4 bg-white shadow-sm"
       >
         <header className="flex items-center justify-between gap-2 px-4 py-4 sm:px-6">
-          <MonthLink month={shiftMonth(month, -1)} label="Previous month">
+          <MonthLink
+            basePath={basePath}
+            month={shiftMonth(month, -1)}
+            label="Previous month"
+          >
             &larr;
           </MonthLink>
           <h2 className="text-brand-dark text-xl font-bold">
             {monthLabel(month)}
           </h2>
-          <MonthLink month={shiftMonth(month, 1)} label="Next month">
+          <MonthLink
+            basePath={basePath}
+            month={shiftMonth(month, 1)}
+            label="Next month"
+          >
             &rarr;
           </MonthLink>
         </header>
@@ -163,15 +179,7 @@ export default function BookingCalendar({
           Bookings in {monthLabel(month)}
         </h2>
         {bookings.length === 0 ? (
-          <p className="text-foreground/70 mt-2">
-            You have no bookings this month.{" "}
-            <Link
-              href="/equipment"
-              className="text-brand hover:text-accent font-semibold hover:underline"
-            >
-              Browse equipment
-            </Link>
-          </p>
+          <p className="text-foreground/70 mt-2">{emptyMessage}</p>
         ) : (
           <ul ref={listRef} className="mt-4 space-y-2">
             {bookings.map((booking) => (
@@ -180,6 +188,7 @@ export default function BookingCalendar({
                 booking={booking}
                 selected={booking.id === selectedId}
                 onSelect={() => select(booking.id, "list")}
+                actions={renderActions?.(booking)}
               />
             ))}
           </ul>
@@ -190,17 +199,19 @@ export default function BookingCalendar({
 }
 
 function MonthLink({
+  basePath,
   month,
   label,
   children,
 }: {
+  basePath: string;
   month: Month;
   label: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <Link
-      href={`/bookings?month=${monthParam(month)}`}
+      href={`${basePath}?month=${monthParam(month)}`}
       aria-label={label}
       className="text-brand hover:bg-brand-light rounded-md px-3 py-1 text-lg font-bold transition-colors"
     >
@@ -284,7 +295,12 @@ function Bar({
       onClick={onSelect}
       aria-pressed={selected}
       aria-label={`${booking.title}, ${dayLabel(dayOf(booking.booking_start!))} ${timeOf(booking.booking_start)}, ${STATUS_LABEL[status]}`}
-      title={[booking.title, ...booking.locations, booking.reason]
+      title={[
+        booking.title,
+        booking.email,
+        ...booking.locations,
+        booking.reason,
+      ]
         .filter(Boolean)
         .join("\n")}
       className={`relative z-10 my-0.5 cursor-pointer truncate px-1 py-0.5 text-left text-[10px] leading-tight font-medium transition sm:px-1.5 sm:text-xs ${BAR_STYLE[status]} ${
@@ -309,10 +325,12 @@ function BookingRow({
   booking,
   selected,
   onSelect,
+  actions,
 }: {
   booking: Booking;
   selected: boolean;
   onSelect: () => void;
+  actions?: ReactNode;
 }) {
   const start = booking.booking_start!;
   const end = booking.booking_end;
@@ -320,20 +338,30 @@ function BookingRow({
   const status = statusOf(booking);
 
   return (
-    <li>
+    <li
+      className={`rounded-md border transition-colors ${
+        selected
+          ? "border-accent bg-accent/5 ring-accent ring-1"
+          : "hover:bg-brand-light/60 border-transparent"
+      }`}
+    >
       <button
         type="button"
         data-booking-id={booking.id}
         onClick={onSelect}
         aria-pressed={selected}
-        className={`flex w-full cursor-pointer flex-col gap-1 rounded-md border px-3 py-3 text-left transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
-          selected
-            ? "border-accent bg-accent/5 ring-accent ring-1"
-            : "hover:bg-brand-light/60 border-transparent"
-        }`}
+        className="flex w-full cursor-pointer flex-col gap-1 px-3 py-3 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-4"
       >
         <div className="min-w-0">
           <p className="text-brand-dark font-semibold">{booking.title}</p>
+          {booking.email !== undefined && (
+            <p className="text-foreground/80 truncate text-sm">
+              Booked by{" "}
+              <span className="font-medium">
+                {booking.email ?? "unknown user"}
+              </span>
+            </p>
+          )}
           <p className="text-foreground/80 text-sm">
             {dayLabel(dayOf(start))}, {timeOf(start)}
             {end &&
@@ -347,7 +375,9 @@ function BookingRow({
               : "No location listed"}
           </p>
           {booking.reason && (
-            <p className="text-foreground/60 mt-1 truncate text-sm italic">
+            <p
+              className={`text-foreground/60 mt-1 text-sm italic ${selected ? "" : "truncate"}`}
+            >
               {booking.reason}
             </p>
           )}
@@ -358,6 +388,7 @@ function BookingRow({
           {STATUS_LABEL[status]}
         </span>
       </button>
+      {actions && <div className="px-3 pb-3">{actions}</div>}
     </li>
   );
 }
