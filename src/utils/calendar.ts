@@ -69,15 +69,3 @@ export function monthGrid({ year, month }: Month): (string | null)[] {
   while (cells.length % 7 !== 0) cells.push(null);
   return cells;
 }
-
-/** Every `YYYY-MM-DD` from `start` to `end`, inclusive (capped at a year). */
-export function daysBetween(start: string, end: string): string[] {
-  const days: string[] = [];
-  const cursor = new Date(`${start}T00:00:00Z`);
-  const last = new Date(`${end}T00:00:00Z`);
-  while (cursor <= last && days.length < 366) {
-    days.push(cursor.toISOString().slice(0, 10));
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
-  return days;
-}
