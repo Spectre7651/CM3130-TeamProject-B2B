@@ -22,8 +22,8 @@ export default function SiteFooter() {
             <span className="text-lg font-semibold">Robotics Lab</span>
           </Link>
           <p className="mt-4 max-w-sm text-white/70">
-            Equipment, projects and bookings for students and staff in the
-            School of Computing, Engineering &amp; Technology.
+            Equipment and bookings for students and staff in the School of
+            Computing, Engineering &amp; Technology.
           </p>
         </div>
 

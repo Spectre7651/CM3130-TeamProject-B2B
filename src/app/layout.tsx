@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "RGU Robotics Lab",
   description:
-    "The Robotics Lab at Robert Gordon University: equipment, projects and bookings.",
+    "The Robotics Lab at Robert Gordon University: equipment and bookings.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

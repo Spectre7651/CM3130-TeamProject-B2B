@@ -9,7 +9,6 @@ import NavDropdown from "@/components/NavDropdown";
 export const navLinks = [
   { href: "/", label: "Home" },
   { href: "/equipment", label: "Equipment" },
-  { href: "/projects", label: "Projects" },
   { href: "/contact", label: "Contact" },
 ];
 

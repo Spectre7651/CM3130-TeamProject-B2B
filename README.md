@@ -33,15 +33,14 @@ Project, 2026/27. Client: James Philp (Lecturer, School of Computing, Engineerin
 
 ## What it does
 
-| Page                   | Route               | What it does                                                                                       |
-| ---------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| Home                   | `/`                 | Intro to the lab, live stats (types of equipment, units, how many need approval), lab offerings    |
-| Equipment              | `/equipment`        | All equipment grouped by model, with number of units, room and an "Approval needed" badge          |
-| Equipment item         | `/equipment/[slug]` | Details for one model and the booking form (log in required)                                       |
-| Log in                 | `/login`            | Email and password login; returns you to the page you came from                                    |
-| Create an account      | `/register`         | Sign up, **only with an `@rgu.ac.uk` email**                                                       |
-| Contact                | `/contact`          | Lab contact details                                                                                |
-| Projects               | `/projects`         | Placeholder, empty for now                                                                         |
+| Page              | Route               | What it does                                                                                    |
+| ----------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| Home              | `/`                 | Intro to the lab, live stats (types of equipment, units, how many need approval), lab offerings |
+| Equipment         | `/equipment`        | All equipment grouped by model, with number of units, room and an "Approval needed" badge       |
+| Equipment item    | `/equipment/[slug]` | Details for one model and the booking form (log in required)                                    |
+| Log in            | `/login`            | Email and password login; returns you to the page you came from                                 |
+| Create an account | `/register`         | Sign up, **only with an `@rgu.ac.uk` email**                                                    |
+| Contact           | `/contact`          | Lab contact details                                                                             |
 
 Requirements came from client meeting 1: students, staff and researchers need to
 keep track of a lot of equipment, sign items out, book them in advance, and use
@@ -73,10 +72,10 @@ You need **Node.js 20+** and npm.
    cp .env.example .env
    ```
 
-   | Variable                               | What it is                                                       |
-   | -------------------------------------- | ---------------------------------------------------------------- |
-   | `NEXT_PUBLIC_SUPABASE_URL`             | URL of the Supabase project                                      |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (anon) key, safe in the browser                           |
+   | Variable                               | What it is                                                        |
+   | -------------------------------------- | ----------------------------------------------------------------- |
+   | `NEXT_PUBLIC_SUPABASE_URL`             | URL of the Supabase project                                       |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (anon) key, safe in the browser                            |
    | `SUPABASE_SERVICE_ROLE_KEY`            | Admin key, **server only, never commit it or expose it to users** |
 
    Want your own throwaway database instead? See
@@ -92,14 +91,14 @@ You need **Node.js 20+** and npm.
 
 ### Scripts
 
-| Command                | Description                         |
-| ---------------------- | ----------------------------------- |
-| `npm run dev`          | Start the development server        |
-| `npm run build`        | Create a production build           |
-| `npm run start`        | Run the production build            |
-| `npm run lint`         | Run ESLint                          |
-| `npm run format`       | Format all files with Prettier      |
-| `npm run format:check` | Check formatting without changing   |
+| Command                | Description                       |
+| ---------------------- | --------------------------------- |
+| `npm run dev`          | Start the development server      |
+| `npm run build`        | Create a production build         |
+| `npm run start`        | Run the production build          |
+| `npm run lint`         | Run ESLint                        |
+| `npm run format`       | Format all files with Prettier    |
+| `npm run format:check` | Check formatting without changing |
 
 A VS Code dev container (`.devcontainer/`) is included if you prefer a
 ready-made Node.js + TypeScript environment.
@@ -160,7 +159,7 @@ To run the app after that, create your own:
 │   │   ├── page.tsx          # Home
 │   │   ├── equipment/        # Equipment list + [slug] item & booking page
 │   │   ├── login/  register/ # Auth pages
-│   │   ├── contact/  projects/
+│   │   ├── contact/
 │   │   ├── layout.tsx        # Header, footer, notices on every page
 │   │   └── globals.css       # Tailwind + brand colours
 │   ├── actions/              # Server Actions (run on the server)
@@ -222,27 +221,27 @@ robots by convention only.
 **`robots`**: one row per physical unit. Units with the same `name` are shown
 together as one model on the Equipment page.
 
-| Column            | Type        | Notes                                                       |
-| ----------------- | ----------- | ----------------------------------------------------------- |
-| `id`              | uuid        | Primary key                                                 |
-| `name`            | text        | Model name, e.g. "Turtlebot 3"                              |
-| `description`     | text        | Short description                                           |
-| `approval_needed` | boolean     | Booking always needs a technician's approval                |
-| `home_location`   | json        | Where it lives, e.g. `{"room": "N426", "sublocation": "Top of Filing Cabinet"}` |
-| `current_status`  | json        | Reserved for tracking where it is now (not used yet)        |
-| `desired_status`  | json        | Reserved for where it should be (not used yet)              |
+| Column            | Type    | Notes                                                                           |
+| ----------------- | ------- | ------------------------------------------------------------------------------- |
+| `id`              | uuid    | Primary key                                                                     |
+| `name`            | text    | Model name, e.g. "Turtlebot 3"                                                  |
+| `description`     | text    | Short description                                                               |
+| `approval_needed` | boolean | Booking always needs a technician's approval                                    |
+| `home_location`   | json    | Where it lives, e.g. `{"room": "N426", "sublocation": "Top of Filing Cabinet"}` |
+| `current_status`  | json    | Reserved for tracking where it is now (not used yet)                            |
+| `desired_status`  | json    | Reserved for where it should be (not used yet)                                  |
 
 **`bookings`**: equipment bookings.
 
-| Column                          | Type      | Notes                                   |
-| ------------------------------- | --------- | --------------------------------------- |
-| `id`                            | bigint    | Primary key                             |
-| `booking_start`, `booking_end`  | timestamp | Booking period                          |
-| `userid`                        | uuid      | The user who booked                     |
-| `assets`                        | json      | Booked items                            |
-| `location`                      | text      | Where the equipment will be used        |
-| `approved`                      | smallint  | Approval state                          |
-| `reason`                        | text      | What the booking is for                 |
+| Column                         | Type      | Notes                            |
+| ------------------------------ | --------- | -------------------------------- |
+| `id`                           | bigint    | Primary key                      |
+| `booking_start`, `booking_end` | timestamp | Booking period                   |
+| `userid`                       | uuid      | The user who booked              |
+| `assets`                       | json      | Booked items                     |
+| `location`                     | text      | Where the equipment will be used |
+| `approved`                     | smallint  | Approval state                   |
+| `reason`                       | text      | What the booking is for          |
 
 **Security rules (migrations from 18 Nov):**
 
@@ -275,16 +274,15 @@ A booking needs a technician's approval if the item is marked
 
 ## Current status
 
-| Feature                                           | Status                                   |
-| ------------------------------------------------- | ---------------------------------------- |
-| Equipment catalogue from the database             | Done                                     |
-| Lab inventory imported (snapshot 6 Nov)           | Done                                     |
-| RGU-only registration, login, logout              | Done                                     |
-| Booking form and validation                       | Done                                     |
-| Saving bookings to the database                   | Not done (TODO in `src/actions/booking.ts`) |
-| Admin page to approve bookings                    | Not in the `main` branch                 |
-| Hosting / public deployment                       | Not done                                 |
-| Projects page                                     | Placeholder                              |
+| Feature                                 | Status                                      |
+| --------------------------------------- | ------------------------------------------- |
+| Equipment catalogue from the database   | Done                                        |
+| Lab inventory imported (snapshot 6 Nov) | Done                                        |
+| RGU-only registration, login, logout    | Done                                        |
+| Booking form and validation             | Done                                        |
+| Saving bookings to the database         | Not done (TODO in `src/actions/booking.ts`) |
+| Admin page to approve bookings          | Not in the `main` branch                    |
+| Hosting / public deployment             | Not done                                    |
 
 ## Further work
 
