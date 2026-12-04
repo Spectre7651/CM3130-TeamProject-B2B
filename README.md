@@ -9,12 +9,6 @@ Built by team **Better Than Business (BTB)** for CM3130 Interdisciplinary Team
 Project, 2026/27. Client: James Philp (Lecturer, School of Computing, Engineering
 & Technology).
 
-> **Handover status (end of Sprint 2):** Booking, approval, returns and asset
-> management all work against the database. The app is not deployed yet, and
-> the team's hosted database will be taken down after the module. See
-> [Setting up your own hosting](#setting-up-your-own-hosting),
-> [Current status](#current-status) and [Further work](#further-work).
-
 ---
 
 ## Contents
